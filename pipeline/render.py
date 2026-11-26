@@ -120,7 +120,7 @@ def _render_remotion(job: Path, specs: list[dict], cfg: dict, out_dir: Path) -> 
     manifest = job / ".render_manifest.json"
     write_json(manifest, {"publicDir": str(public), "concurrency": cfg["render"]["concurrency"] or None,
                           "timeoutMs": int(cfg["render"].get("timeout_seconds", 180)) * 1000,
-                          "crf": cfg["encode"]["crf"], "x264Preset": cfg["encode"]["preset"],
+                          "crf": cfg["encode"]["crf"], "x264Preset": cfg["render"].get("x264_preset") or cfg["encode"]["preset"],
                           "renders": renders})
     log(f"Rendering {len(renders)} reel(s) with Remotion …")
     node = require_bin("node")

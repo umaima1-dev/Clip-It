@@ -1,11 +1,17 @@
 import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {heavyWeight} from '../fonts';
-import type {CaptionStyle} from '../types';
+import type {CaptionStyle, FaceBand} from '../types';
+import {captionTopFor, placeTop} from './placement';
 
 const SHOW_SEC = 2.8;
 
 // Scroll-stopping hook text for the first ~3 s: white card, words stagger in, then flies out.
-export const HookTitle: React.FC<{text: string; style: CaptionStyle; font: string}> = ({text, style, font}) => {
+export const HookTitle: React.FC<{text: string; style: CaptionStyle; font: string; band?: FaceBand | null}> = ({
+  text,
+  style,
+  font,
+  band,
+}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = frame / fps;
@@ -14,9 +20,13 @@ export const HookTitle: React.FC<{text: string; style: CaptionStyle; font: strin
   const enter = spring({frame, fps, config: {damping: 12, stiffness: 160}});
   const exit = interpolate(t, [SHOW_SEC, SHOW_SEC + 0.35], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const words = text.split(/\s+/);
+  // card height as a fraction of the frame: ~76px words wrapping at 88% width, plus padding
+  const lines = Math.max(1, Math.ceil(words.reduce((n, w) => n + w.length * 50 + 20, 0) / 900));
+  const h = (lines * 84 + 44) / 1920;
+  const top = placeTop(band, 0.13, h, captionTopFor(style.position));
 
   return (
-    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-start', top: '13%'}}>
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-start', top: `${top * 100}%`}}>
       <div
         style={{
           transform: `translateY(${-exit * 260}px) scale(${0.6 + 0.4 * enter}) rotate(-2deg)`,

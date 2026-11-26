@@ -1,7 +1,7 @@
 import {AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {getFont, heavyWeight} from '../fonts';
 import type {CaptionStyle, FaceBand, Moment} from '../types';
-import {placeTop} from './placement';
+import {captionTopFor, placeTop} from './placement';
 
 // Motion-graphic moments chosen by Claude (effect + short text); all animation is deterministic code, so
 // rendering them costs no tokens.
@@ -32,7 +32,7 @@ const Stat: React.FC<{m: Moment; style: CaptionStyle; band?: FaceBand | null}> =
     shown = `${match[1]}${v.toLocaleString('en-US', {minimumFractionDigits: decimals, maximumFractionDigits: decimals})}${match[3]}`;
   }
   return (
-    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-start', top: `${placeTop(band, 0.19, 0.18) * 100}%`}}>
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'flex-start', top: `${placeTop(band, 0.19, 0.18, captionTopFor(style.position)) * 100}%`}}>
       <div
         style={{
           opacity: out,
@@ -96,8 +96,20 @@ const Kinetic: React.FC<{m: Moment; style: CaptionStyle; font: string; band?: Fa
   const words = m.text.trim().split(/\s+/);
   const out = fade(t, m);
   const size = words.length <= 3 ? 150 : words.length <= 5 ? 118 : 96;
+  // estimate how many lines the headline wraps to (90% of 1080px wide) so it can be kept clear of captions/face
+  let lines = 1;
+  let x = 0;
+  for (const w of words) {
+    const wordW = w.length * size * 0.62 + 28;
+    if (x > 0 && x + wordW > 970) {
+      lines++;
+      x = 0;
+    }
+    x += wordW;
+  }
+  const kineticH = (lines * size * 1.1 + 120) / 1920; // text + the dark gradient padding around it
   return (
-    <AbsoluteFill style={{opacity: out, justifyContent: 'flex-start', alignItems: 'center', top: `${placeTop(band, 0.22, 0.16) * 100}%`}}>
+    <AbsoluteFill style={{opacity: out, justifyContent: 'flex-start', alignItems: 'center', top: `${placeTop(band, 0.22, kineticH, captionTopFor(style.position)) * 100}%`}}>
       <div
         style={{
           position: 'absolute',
@@ -145,7 +157,7 @@ const Lower: React.FC<{m: Moment; style: CaptionStyle; band?: FaceBand | null}> 
   const slide = spring({frame: f, fps, config: {damping: 15, stiffness: 120}});
   const exit = interpolate(t, [m.t + m.duration - 0.3, m.t + m.duration], [0, 1], clamp);
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-start', top: `${placeTop(band, 0.065, 0.08) * 100}%`}}>
+    <AbsoluteFill style={{justifyContent: 'flex-start', top: `${placeTop(band, 0.065, 0.09, captionTopFor(style.position)) * 100}%`}}>
       <div style={{transform: `translateX(${(1 - slide) * -700 - exit * 700}px)`, display: 'inline-flex', flexDirection: 'column'}}>
         <div
           style={{
@@ -184,7 +196,7 @@ const Lower: React.FC<{m: Moment; style: CaptionStyle; band?: FaceBand | null}> 
   );
 };
 
-const Burst: React.FC<{m: Moment; band?: FaceBand | null}> = ({m, band}) => {
+const Burst: React.FC<{m: Moment; style: CaptionStyle; band?: FaceBand | null}> = ({m, style, band}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = frame / fps;
@@ -192,12 +204,14 @@ const Burst: React.FC<{m: Moment; band?: FaceBand | null}> = ({m, band}) => {
   const pop = spring({frame: f, fps, config: {damping: 8, stiffness: 200}});
   const out = fade(t, m);
   const p = interpolate(f, [0, fps * 0.9], [0, 1], clamp);
-  const cy = (placeTop(band, 0.31, 0.14) + 0.07) * 100; // % from top, centre of the emoji
+  // the emoji plus its radiating copies spread ~0.3 of the frame height, so reserve that much clear space (emoji 260px + copies within ~280px)
+  const BURST_H = 0.3;
+  const cy = (placeTop(band, 0.3, BURST_H, captionTopFor(style.position)) + BURST_H / 2) * 100; // % from top, centre of the emoji
   return (
     <AbsoluteFill style={{opacity: out}}>
       {Array.from({length: 10}, (_, i) => {
         const a = (i / 10) * Math.PI * 2 + random(`ba${i}`) * 0.5;
-        const r = (240 + random(`br${i}`) * 260) * (1 - Math.pow(1 - p, 3));
+        const r = (140 + random(`br${i}`) * 140) * (1 - Math.pow(1 - p, 3));
         return (
           <div
             key={i}
@@ -237,7 +251,7 @@ export const MotionGraphics: React.FC<{moments: Moment[]; style: CaptionStyle; f
         if (m.effect === 'stat') return <Stat key={i} m={m} style={style} band={faceBand} />;
         if (m.effect === 'kinetic') return <Kinetic key={i} m={m} style={style} font={font} band={faceBand} />;
         if (m.effect === 'lower') return <Lower key={i} m={m} style={style} band={faceBand} />;
-        if (m.effect === 'burst') return <Burst key={i} m={m} band={faceBand} />;
+        if (m.effect === 'burst') return <Burst key={i} m={m} style={style} band={faceBand} />;
         return null;
       })}
     </>

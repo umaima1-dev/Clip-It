@@ -87,7 +87,13 @@ def _write_meta(job: Path, info: dict, url: str) -> None:
 
 def _cookie_opts(cfg: dict) -> dict:
     b = (cfg.get("cookies_from_browser") or "").strip()
-    return {"cookiesfrombrowser": (b,)} if b else {}
+    opts: dict = {}
+    if b:
+        opts["cookiesfrombrowser"] = (b,)
+    rc = cfg.get("remote_components")
+    if rc:  # lets yt-dlp fetch its JS challenge solver (EJS) so YouTube "n challenge" solving doesn't fail
+        opts["remote_components"] = list(rc) if isinstance(rc, (list, tuple)) else [rc]
+    return opts
 
 
 def _dur(sec) -> str:

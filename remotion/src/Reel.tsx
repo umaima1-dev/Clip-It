@@ -32,7 +32,7 @@ export const Reel: React.FC<ReelProps> = (p) => {
       <MomentTexts moments={p.moments} style={p.captionStyle} font={font} faceBand={p.faceBand} />
       <MotionGraphics moments={p.moments} style={p.captionStyle} font={font} faceBand={p.faceBand} />
       <Captions pages={p.pages} preset={p.preset} style={p.captionStyle} font={font} />
-      {p.hook && <HookTitle text={p.hook} style={p.captionStyle} font={font} />}
+      {p.hook && <HookTitle text={p.hook} style={p.captionStyle} font={font} band={p.faceBand} />}
       {p.brandHandle && <BrandHandle handle={p.brandHandle} font={font} />}
       {p.endCard && <EndCard text={p.endCard} style={p.captionStyle} font={font} />}
       {p.effects.progressBar && <ProgressBar color={p.captionStyle.highlightColor} />}

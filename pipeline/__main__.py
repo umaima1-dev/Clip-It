@@ -106,7 +106,13 @@ def cmd_doctor(_a):
     check("remotion/node_modules", (REMOTION_DIR / "node_modules").exists(), "cd remotion && npm install")
     check("caption fonts for ffmpeg engine", any((common.ASSETS_DIR / "fonts").glob("*.ttf")),
           "python -m pipeline assets")
+    marker = common.ROOT / ".setup-incomplete"
+    if marker.exists():
+        print("  ✖ a previous setup did not finish   → rerun setup, or follow 'Manual install' in the README")
+        ok = False
     print("\nAll good ✔" if ok else "\nFix the ✖ items above.")
+    if not ok:
+        sys.exit(1)
 
 
 FONT_URLS = {

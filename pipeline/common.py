@@ -75,10 +75,10 @@ def slugify(text: str, max_len: int = 60) -> str:
 
 def fmt_ts(sec: float) -> str:
     """123.456 -> 00:02:03.4"""
-    sec = max(0.0, float(sec))
-    h, rem = divmod(sec, 3600)
-    m, s = divmod(rem, 60)
-    return f"{int(h):02d}:{int(m):02d}:{s:04.1f}"
+    tenths = int(round(max(0.0, float(sec)) * 10))  # round first so 59.96 s carries into the next minute
+    h, rem = divmod(tenths, 36000)
+    m, rem = divmod(rem, 600)
+    return f"{h:02d}:{m:02d}:{rem / 10:04.1f}"
 
 
 def parse_ts(value: float | int | str) -> float:

@@ -8,6 +8,7 @@ download:
   max_height: 1080          # 1080 or 2160. 4K gives sharper 9:16 crops but is slower.
   format: "bv*[height<={h}][ext=mp4]+ba[ext=m4a]/bv*[height<={h}]+ba/b[height<={h}]/b"
   cookies_from_browser: ""  # e.g. "chrome" if YouTube asks you to sign in
+  remote_components: ["ejs:github"]  # yt-dlp downloads its challenge solver (needs Deno); [] to disable
 
 transcribe:
   backend: auto             # auto | mlx | faster-whisper
@@ -30,6 +31,7 @@ reframe:
   smoothing: 0.12           # 0..1  camera follow speed (lower = smoother)
   deadzone: 0.06            # fraction of frame width the face may move before camera follows
   scene_cut_threshold: 0.45 # histogram distance that counts as a camera cut (snap instantly)
+  blur_slides: true         # auto mode: shots with no face (slides, screen shares) use blur, the rest stay face-cropped
   no_face_fallback: blur    # what to do when no face is found in a clip: blur | center
 
 encode:
@@ -51,12 +53,13 @@ captions:
 render:
   engine: remotion          # remotion | ffmpeg   (ffmpeg = captions only, no motion graphics)
   fps: 30
+  x264_preset: veryfast     # Remotion output encode speed (final reel); the main encode: preset above still applies to cuts/reframes
   concurrency: 2            # parallel Chrome tabs. 2 is safe everywhere; 8+ stalls on many laptops. 0 = Remotion default
   timeout_seconds: 180      # how long Remotion waits for a single frame before giving up
   hook_title: true          # big hook text during the first ~2.5 s
   progress_bar: true
   auto_zoom: true           # slow push-in + punch zooms on emphasis moments
-  grain: true
+  grain: false              # film grain overlay; looks nice but is the slowest effect to render (true to enable)
   vignette: true
   end_card: ""              # e.g. "Follow for more 🎙️" (empty = off)
   brand_handle: ""          # e.g. "@yourchannel", shown small at top

@@ -42,6 +42,20 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 It installs Git, ffmpeg, Node.js, Python and Deno (YouTube downloads need it) with `winget` if they're missing. If it says a tool "is not on PATH yet",
 close PowerShell, open a new one, and run the same command again.
 
+**Manual install (if antivirus blocks or deletes `setup.ps1`, or setup stops partway).** An interrupted setup leaves a
+`.setup-incomplete` file, so `./reels doctor` reports it instead of looking fine. Run these by hand from the project folder
+(Windows PowerShell shown; on macOS/Linux use `python3 -m venv .venv` and `.venv/bin/…`), then `./reels doctor`:
+```powershell
+winget install -e --id Gyan.FFmpeg ; winget install -e --id OpenJS.NodeJS.LTS ; winget install -e --id DenoLand.Deno
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd remotion ; npm install ; npx remotion browser ensure ; cd ..
+.\.venv\Scripts\python.exe -m pipeline assets
+del .setup-incomplete          # only after the steps above all succeeded
+.\.venv\Scripts\python.exe -m pipeline doctor
+```
+If your antivirus keeps deleting the script, add the project folder to its exclusions first.
+
 When `./reels doctor` prints **All good ✔** you're ready. The script picks the Whisper backend automatically:
 
 | Machine | Backend | Default model | Speed (1 h video, rough) |
@@ -174,7 +188,9 @@ clip-it/
 | Wrong person framed | the camera follows whoever's mouth moves most; for tricky shots use `--mode blur` on that clip |
 | Remotion render fails / no Node | `./reels produce --engine ffmpeg` (captions only, no motion graphics) |
 | Render stalls or times out (esp. Windows laptops) | `render.concurrency` defaults to 2; raise `render.timeout_seconds` if frames are slow. Too many parallel tabs (8+) is what stalls it |
-| Renders are slow | on a strong machine raise `render.concurrency` (try 4) and set `encode.preset: veryfast` |
+| Renders are slow | film grain is off by default (it is the slowest effect) and the final encode uses `render.x264_preset: veryfast`; on a strong machine also raise `render.concurrency` (try 4) |
+| Slides / screen shares look cropped | `reframe.mode: auto` (default) uses the blur layout only for shots with no face and keeps face-cropping the rest; turn that off with `reframe.blur_slides: false` |
+| YouTube `n challenge solving failed` | `download.remote_components: ["ejs:github"]` (default) lets yt-dlp fetch its solver; needs Deno and a recent `pip install -U yt-dlp` |
 | Need to start over on a clip | `./reels produce --only 03 --force` |
 
 Only use this on content you have the rights to repurpose (your own videos, or with the creator's permission).

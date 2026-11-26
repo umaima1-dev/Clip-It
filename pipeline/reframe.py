@@ -2,6 +2,8 @@
 
 mode=auto   → try face tracking; if faces appear in too little of the clip (screen recordings, b-roll,
               journals, tutorials …) fall back to `no_face_fallback` (blur by default).
+              Shots without a face (slides, screen shares) use the blur layout; the rest stay face-cropped
+              (`reframe.blur_slides`).
 mode=face   → detect faces (OpenCV YuNet, Haar fallback), pick the main speaker, follow them
               with a smooth "virtual camera" that snaps on camera cuts and stays still otherwise.
 mode=blur   → full frame centred over a blurred, zoomed copy of itself.
@@ -36,7 +38,7 @@ def reframe(job: Path, spec: dict, force: bool = False) -> Path:
     if vi["width"] / vi["height"] <= 9 / 16 + 0.01:  # already vertical
         mode = "center"
     if mode in ("face", "auto"):
-        track = analyse_faces(src, vi, rc)
+        track = analyse_faces(src, vi, rc, blur_slides=(mode == "auto" and bool(rc.get("blur_slides", True))))
         if track is not None and mode == "auto" and track["coverage"] < AUTO_MIN_FACE_COVERAGE:
             warn(f"[{spec['id']}] faces in only {track['coverage']:.0%} of the clip → {rc['no_face_fallback']}")
             track = None
@@ -47,7 +49,7 @@ def reframe(job: Path, spec: dict, force: bool = False) -> Path:
         else:
             write_json(d / "track.json", track["debug"])
             log(f"[{spec['id']}] reframing (face tracking, {track['shots']} shot(s)) …")
-            _render_track(src, out, vi, track["centers"], rc, enc)
+            _render_track(src, out, vi, track["centers"], rc, enc, track.get("blur_mask"))
             return out
 
     log(f"[{spec['id']}] reframing ({mode}) …")
@@ -116,7 +118,7 @@ def _mouth_roi(gray: np.ndarray, box) -> np.ndarray | None:
     return cv2.resize(gray[y0:y1, x0:x1], (24, 16)).astype(np.float32)
 
 
-def analyse_faces(src: Path, vi: dict, rc: dict) -> dict | None:
+def analyse_faces(src: Path, vi: dict, rc: dict, blur_slides: bool = False) -> dict | None:
     import cv2
     det = FaceDetector()
     cap = cv2.VideoCapture(str(src))
@@ -195,8 +197,10 @@ def analyse_faces(src: Path, vi: dict, rc: dict) -> dict | None:
     mains = [max(s["faces"], key=lambda f: f["w"] * f["conf"]) for s in samples if s["faces"]]
     face_band = [round(float(np.percentile([f["top"] for f in mains], 20)), 3),
                  round(float(np.percentile([f["bot"] for f in mains], 80)), 3)]
+    blur_mask = _slide_mask(samples, total_frames, sfps) if blur_slides else None
     return {
         "centers": centers,
+        "blur_mask": blur_mask,
         "coverage": sum(1 for s in samples if s["faces"]) / len(samples),
         "shots": len(bounds) - 1,
         "debug": {"face_band": face_band, "samples": [{"f": s["f"], "cut": s["cut"], "switch": i in snaps, "faces": len(s["faces"]),
@@ -204,6 +208,41 @@ def analyse_faces(src: Path, vi: dict, rc: dict) -> dict | None:
                                "target": round(t, 3), "cam": round(c, 3)}
                               for i, (s, t, c) in enumerate(zip(samples, targets, cams))]},
     }
+
+
+SLIDE_MIN_SEC = 1.0      # a faceless shot must last this long to count as a slide / screen share
+SLIDE_MAX_FACE_SHARE = 0.25  # ... and have a face in at most this share of its samples
+
+
+def _slide_mask(samples: list[dict], total_frames: int, sfps: float) -> np.ndarray | None:
+    """Per-frame flag: True inside shots that have (almost) no face, e.g. slides. None if there are none.
+    Shots are the stretches between camera cuts; those frames get the blur layout instead of a face crop."""
+    mask = np.zeros(total_frames, dtype=bool)
+    bounds = sorted({0, len(samples), *[i for i, s in enumerate(samples) if s["cut"]]})
+    for a, b in zip(bounds, bounds[1:]):
+        shot = samples[a:b]
+        if len(shot) < max(2, int(sfps * SLIDE_MIN_SEC)):
+            continue
+        if sum(1 for s in shot if s["faces"]) / len(shot) <= SLIDE_MAX_FACE_SHARE:
+            f0 = samples[a]["f"] if a else 0
+            f1 = samples[b]["f"] if b < len(samples) else total_frames
+            mask[f0:f1] = True
+    return mask if mask.any() else None
+
+
+def _blur_frame(frame: np.ndarray, cw: int) -> np.ndarray:
+    """Whole frame centred over a blurred, darkened copy of itself, in a cw x H (9:16) canvas."""
+    import cv2
+    h, w = frame.shape[:2]
+    x0 = max(0, (w - cw) // 2)
+    bg = frame[:, x0:x0 + cw]
+    bg = cv2.resize(cv2.GaussianBlur(cv2.resize(bg, (max(2, cw // 8), max(2, h // 8))), (0, 0), 6), (cw, h))
+    bg = cv2.convertScaleAbs(bg, alpha=0.9)
+    fg_h = min(h, max(2, int(round(h * cw / w))))
+    fg = cv2.resize(frame, (cw, fg_h), interpolation=cv2.INTER_AREA)
+    y0 = (h - fg_h) // 2
+    bg[y0:y0 + fg_h] = fg
+    return bg
 
 
 def _choose_targets(samples: list[dict], crop_w: float, sfps: float) -> tuple[list[float], set[int]]:
@@ -267,7 +306,8 @@ def _choose_targets(samples: list[dict], crop_w: float, sfps: float) -> tuple[li
     return [first if t is None else t for t in targets], snaps
 
 
-def _render_track(src: Path, out: Path, vi: dict, centers: np.ndarray, rc: dict, enc: dict) -> None:
+def _render_track(src: Path, out: Path, vi: dict, centers: np.ndarray, rc: dict, enc: dict,
+                  blur_mask: np.ndarray | None = None) -> None:
     import cv2
     W, H = vi["width"], vi["height"]
     cw = int(round(H * 9 / 16)) // 2 * 2
@@ -286,6 +326,10 @@ def _render_track(src: Path, out: Path, vi: dict, centers: np.ndarray, rc: dict,
             ok, frame = cap.read()
             if not ok:
                 break
+            if blur_mask is not None and i < len(blur_mask) and blur_mask[i]:
+                ff.stdin.write(np.ascontiguousarray(_blur_frame(frame, cw)).tobytes())
+                i += 1
+                continue
             c = centers[min(i, len(centers) - 1)]
             x0 = int(round(c * W - cw / 2))
             x0 = max(0, min(W - cw, x0))
