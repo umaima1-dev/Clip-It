@@ -1,5 +1,5 @@
 ---
-description: Turn a YouTube podcast link into finished vertical reels (download → transcribe → pick clips → render)
+description: Turn a YouTube video link (any type) into finished vertical reels (download → transcribe → pick clips → render)
 argument-hint: <youtube-url | video-file> [number of reels] [extra instructions]
 ---
 
@@ -11,7 +11,7 @@ Follow CLAUDE.md. Steps:
 2. Run `./reels prepare "<url or file>"` (use a 10-minute Bash timeout; if transcription runs longer,
    run it in the background and poll `./reels status`). Note the printed `JOB_DIR`.
 3. Read `JOB_DIR/info.json`, then read **every** `JOB_DIR/transcript/part_*.txt` in order, keeping candidate
-   notes in `JOB_DIR/notes.md` for long episodes.
+   notes in `JOB_DIR/notes.md` for long videos.
 4. Choose the clips using the "How to choose clips" rules in CLAUDE.md. Use the number of reels I asked for,
    or `clips.target_count` from config.yaml. Respect any extra instructions I gave (topic focus, style, length).
 5. Write `JOB_DIR/clips.json` with hooks, keywords, moments, caption presets, post captions and hashtags.

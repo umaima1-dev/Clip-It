@@ -1,4 +1,4 @@
-"""Podcast → Reels command line.
+"""Clip It command line.
 
   python -m pipeline prepare <youtube-url | video-file>   download + transcribe
   python -m pipeline validate [job]                         check Claude's clips.json

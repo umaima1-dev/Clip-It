@@ -1,6 +1,6 @@
-# Podcast → Reels — instructions for Claude Code
+# Clip It — instructions for Claude Code
 
-This project turns a long YouTube video (usually a podcast) into finished vertical reels.
+This project turns a long YouTube video (podcast, vlog, journal/diary, lecture, tutorial, talk, stream, interview… any type) into finished vertical reels.
 **Scripts do the mechanical work; you (Claude) do the editorial work**: choosing the clips, writing hooks,
 picking keywords and placing motion-graphic moments.
 
@@ -25,7 +25,7 @@ system Python. If something is missing, run `./reels doctor` and follow its hint
 | `./reels dashboard` | local web UI: paste a link + reel count, it runs the whole pipeline (see README §3) |
 
 `[job]` is the folder name inside `jobs/`; omit it to use the most recent job.
-Transcription of a 1–2 h podcast can take a long time on CPU; run `prepare` with a generous Bash timeout
+Transcription of a 1–2 h video can take a long time on CPU; run `prepare` with a generous Bash timeout
 (10 min max) and, if it is still running, run it in the background and poll `./reels status`.
 
 ## Job folder layout
@@ -42,8 +42,8 @@ jobs/<job>/
 
 ## How to choose clips (the important part)
 
-1. Read `info.json` (title, channel, description, chapters) to understand who is talking and about what.
-2. Read **every** `transcript/part_XX.txt` in order. For long episodes, keep running candidate notes in
+1. Read `info.json` (title, channel, description, chapters) to understand who is talking, what kind of video it is (podcast, journal/vlog, tutorial, talk…) and what it is about. Adapt the clip criteria to the genre: for personal/journal videos favour honest, emotional or reflective moments; for tutorials favour a single tip with a clear result; for talks favour the quotable insight.
+2. Read **every** `transcript/part_XX.txt` in order. For long videos, keep running candidate notes in
    `jobs/<job>/notes.md` as you go so nothing is forgotten.
 3. Shortlist ~2× the target count, then keep the best (default `clips.target_count` in config.yaml, or
    what the user asked for). Prefer quality over quantity: never pad with weak clips.
@@ -85,7 +85,7 @@ Template: `templates/clips.example.json`.
         {"t": "00:41:48.9", "effect": "shake", "duration": 0.5}
       ],
       "post_caption": "Revenue is vanity, cash is sanity. Here's the mistake that kills most startups 👇",
-      "hashtags": ["#startups", "#entrepreneur", "#podcast", "#business"]
+      "hashtags": ["#startups", "#entrepreneur", "#business"]
     }
   ]
 }
@@ -134,7 +134,7 @@ Style tweaks that apply to every clip of a job go in `jobs/<job>/config.yaml`; o
 
 ```yaml
 captions: {preset: karaoke, highlight_color: "#00FF88", font: Anton}
-render: {brand_handle: "@mypodcast", end_card: "Follow for part 2 👀", music: {enabled: true}}
+render: {brand_handle: "@mychannel", end_card: "Follow for part 2 👀", music: {enabled: true}}
 ```
 
 ## Code map (for extending the system)

@@ -1,1 +1,1 @@
-"""Podcast → Reels pipeline. Run `python -m pipeline --help`."""
+"""Clip It: video → reels pipeline. Run `python -m pipeline --help`."""

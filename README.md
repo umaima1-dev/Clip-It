@@ -1,6 +1,6 @@
-# 🎙️ Podcast → Reels
+# 🎬 Clip It
 
-Drop in a YouTube link to a long podcast and get back a folder of finished **9:16 reels**: face-tracked,
+Drop in a YouTube link to any long video (podcast, vlog, journal, lecture, tutorial, talk, stream…) and get back a folder of finished **9:16 reels**: face-tracked,
 captioned and with motion graphics. Everything runs **locally** with Claude Code.
 
 ```
@@ -44,7 +44,7 @@ close PowerShell, open a new one, and run the same command again.
 
 When `./reels doctor` prints **All good ✔** you're ready. The script picks the Whisper backend automatically:
 
-| Machine | Backend | Default model | Speed (1 h podcast, rough) |
+| Machine | Backend | Default model | Speed (1 h video, rough) |
 |---|---|---|---|
 | Mac Apple Silicon (M1–M4) | mlx-whisper (Metal) | large-v3-turbo | ~4–8 min |
 | Windows/Linux + NVIDIA GPU | faster-whisper CUDA fp16 | large-v3-turbo | ~2–5 min |
@@ -65,7 +65,7 @@ Open the folder in Claude Code and run:
 ```
 /make-reels https://www.youtube.com/watch?v=XXXXXXXX
 /make-reels https://youtu.be/XXXXXXXX 5 focus on the money advice, use karaoke captions
-/make-reels ~/Videos/episode42.mp4 10
+/make-reels ~/Videos/video42.mp4 10
 ```
 
 Claude downloads and transcribes the video, reads the whole transcript, picks the best moments, writes the hooks and
@@ -123,7 +123,7 @@ inside `jobs/<job>/` that contains only the keys you want to change:
 ```yaml
 captions: {preset: boxed, highlight_color: "#00FF88", font: Anton}
 render:
-  brand_handle: "@mypodcast"
+  brand_handle: "@mychannel"
   end_card: "Follow for part 2 👀"
   music: {enabled: true, volume: 0.06}   # random track from assets/music/
 reframe: {mode: blur}                     # face | blur | center
@@ -145,7 +145,7 @@ Background music: drop royalty-free `.mp3` files in `assets/music/` and set `ren
 ## 6. Folder structure
 
 ```
-podcast-reels/
+clip-it/
 ├── CLAUDE.md               ← Claude's playbook (clip selection rules, schema, workflow)
 ├── .claude/commands/       ← /make-reels  /pick-clips  /tweak-reel
 ├── config.yaml             ← all settings
@@ -177,4 +177,4 @@ podcast-reels/
 | Renders are slow | on a strong machine raise `render.concurrency` (try 4) and set `encode.preset: veryfast` |
 | Need to start over on a clip | `./reels produce --only 03 --force` |
 
-Only use this on content you have the rights to repurpose (your own podcast, or with the creator's permission).
+Only use this on content you have the rights to repurpose (your own videos, or with the creator's permission).

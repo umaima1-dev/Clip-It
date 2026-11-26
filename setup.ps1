@@ -1,5 +1,5 @@
 # One-time setup for Windows 10/11.
-# Run from the podcast-reels folder in PowerShell:
+# Run from the clip-it folder in PowerShell:
 #   powershell -ExecutionPolicy Bypass -File .\setup.ps1
 # (ASCII-only on purpose: Windows PowerShell 5.1 misreads UTF-8 scripts without a BOM.)
 $ErrorActionPreference = "Continue"

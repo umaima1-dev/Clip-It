@@ -35,7 +35,7 @@ export const sampleProps: ReelProps = {
   ],
   zoomBeats: [{t: 0, scale: 1}, {t: 4.2, scale: 1.12}],
   effects: {autoZoom: true, grain: true, vignette: true, progressBar: true},
-  brandHandle: '@yourpodcast',
+  brandHandle: '@yourchannel',
   endCard: 'Follow for more 🎙️',
   music: null,
 };

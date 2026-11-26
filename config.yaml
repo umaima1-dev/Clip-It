@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────
-#  Podcast → Reels pipeline configuration
+#  Clip It pipeline configuration
 #  Every value here can be overridden per job by putting a
 #  config.yaml inside the job folder (only the keys you change).
 # ─────────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ render:
   grain: true
   vignette: true
   end_card: ""              # e.g. "Follow for more 🎙️" (empty = off)
-  brand_handle: ""          # e.g. "@yourpodcast", shown small at top
+  brand_handle: ""          # e.g. "@yourchannel", shown small at top
   music:
     enabled: false          # drops a random track from assets/music under the voice
     volume: 0.08
