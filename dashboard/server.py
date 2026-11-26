@@ -46,7 +46,7 @@ SYSTEM = "You are a short-form video editor. Reply with one JSON object only: no
 RULES = """Pick the {n} best vertical-reel clips (fewer if the video lacks strong ones; never pad) from the transcript below.
 Transcript lines are "<start_seconds> <text>"; a line ends where the next starts.
 
-Clip rules: 20-75 s (30-60 ideal), one continuous range, starts exactly on a hook sentence (bold claim, surprising number,
+Clip rules: 12-75 s (30-60 ideal), one continuous range, starts exactly on a hook sentence (bold claim, surprising number,
 question, story with tension), stands alone with no missing context, ends right after the payoff. Skip sponsor reads,
 intros/outros, "subscribe" asks, inside jokes. Clips must not overlap. Order best-first, keep only score>=7.
 

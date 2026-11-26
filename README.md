@@ -126,7 +126,7 @@ render:
   brand_handle: "@mychannel"
   end_card: "Follow for part 2 👀"
   music: {enabled: true, volume: 0.06}   # random track from assets/music/
-reframe: {mode: blur}                     # face | blur | center
+reframe: {mode: blur}                     # auto | face | blur | center
 ```
 
 **Caption presets:** `hormozi` (big pop words) · `boxed` (TikTok word boxes) · `karaoke` (line fill) · `minimal` (clean subtitles)

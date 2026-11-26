@@ -20,7 +20,7 @@ import site
 import time
 from pathlib import Path
 
-from .common import die, fmt_ts, load_config, log, read_json, require_bin, run, warn, write_json
+from .common import die, fmt_ts, load_config, log, read_json, require_bin, run, video_info, warn, write_json
 
 MLX_MODELS = {
     "tiny": "mlx-community/whisper-tiny", "base": "mlx-community/whisper-base-mlx",
@@ -128,8 +128,23 @@ def transcribe(job: Path, force: bool = False) -> Path:
     write_json(out, {"language": language, "backend": backend, "model": model,
                      "words": words, "lines": build_lines(words)})
     log(f"Transcribed {len(words):,} words in {time.time() - t0:.0f}s → {out}")
+    _warn_if_little_speech(job, words)
     write_chunks(job)
     return out
+
+
+def _warn_if_little_speech(job: Path, words: list[dict]) -> None:
+    """Warn when speech covers only a small part of the video (silent b-roll, music-only vlogs …)."""
+    try:
+        total = video_info(job / "source.mp4")["duration"]
+    except (Exception, SystemExit):  # noqa: BLE001 - advisory only; video_info() exits on ffprobe failure
+        return
+    if total <= 0:
+        return
+    spoken = sum(max(0.0, w["e"] - w["s"]) for w in words)
+    if spoken / total < 0.30:
+        warn(f"Only {spoken / total:.0%} of this video is speech ({fmt_ts(spoken)} of {fmt_ts(total)}). "
+             "Captions and clip choice rely on speech, so pick clips from the spoken parts only.")
 
 
 def build_lines(words: list[dict], max_words: int = 22, gap: float = 1.0) -> list[dict]:

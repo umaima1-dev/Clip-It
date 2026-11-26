@@ -170,7 +170,7 @@ def main():
     pr.add_argument("--rerender", action="store_true", help="redo only the final render (keeps cuts/reframes)")
     pr.add_argument("--engine", choices=["remotion", "ffmpeg"])
     pr.add_argument("--preset", choices=["hormozi", "karaoke", "boxed", "minimal"])
-    pr.add_argument("--mode", choices=["face", "blur", "center"], help="reframe mode")
+    pr.add_argument("--mode", choices=["auto", "face", "blur", "center"], help="reframe mode")
     pr.set_defaults(fn=cmd_produce)
 
     st = sub.add_parser("status")

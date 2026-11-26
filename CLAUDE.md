@@ -54,7 +54,7 @@ jobs/<job>/
 - **Stands alone.** No "like I said", "that thing", "he" without context at the start. A stranger scrolling must get it.
 - **One idea, with a payoff.** Ends right after the punchline, conclusion, or emotional peak, not mid-thought.
 - **Has energy:** emotion, laughter, conflict, vulnerability, a specific story, concrete numbers, a quotable line.
-- **Length:** `clips.min_seconds`–`clips.max_seconds` (default 20–75 s); 30–60 s is the sweet spot.
+- **Length:** `clips.min_seconds`–`clips.max_seconds` (default 12–75 s); 30–60 s is the sweet spot for talk-heavy videos, 12–30 s often works best for short journal/tutorial moments.
 
 **Avoid:** sponsor reads and ads, intros and outros, "subscribe" segments, inside jokes, moments that depend on something
 shown on screen, crosstalk-heavy parts, and clips that overlap each other.

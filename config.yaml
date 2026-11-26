@@ -16,14 +16,14 @@ transcribe:
   chunk_minutes: 12         # transcript is split into files this long for Claude to read
 
 clips:
-  min_seconds: 20
+  min_seconds: 12
   max_seconds: 75
   target_count: 8           # default number of reels Claude should find
   pad_start: 0.15           # seconds added before first word
   pad_end: 0.35             # seconds added after last word
 
 reframe:
-  mode: face                # face | blur | center
+  mode: auto                # auto | face | blur | center   (auto = face tracking when a face is on screen, else no_face_fallback)
   width: 1080
   height: 1920
   sample_fps: 6             # face detection rate (higher = more accurate, slower)

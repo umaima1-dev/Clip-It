@@ -1,5 +1,7 @@
 """Step 5: turn a 16:9 clip into a 9:16 reel.
 
+mode=auto   → try face tracking; if faces appear in too little of the clip (screen recordings, b-roll,
+              journals, tutorials …) fall back to `no_face_fallback` (blur by default).
 mode=face   → detect faces (OpenCV YuNet, Haar fallback), pick the main speaker, follow them
               with a smooth "virtual camera" that snaps on camera cuts and stays still otherwise.
 mode=blur   → full frame centred over a blurred, zoomed copy of itself.
@@ -18,6 +20,7 @@ from .common import MODELS_DIR, clip_dir, die, load_config, log, require_bin, ru
 YUNET_URL = ("https://github.com/opencv/opencv_zoo/raw/main/models/"
              "face_detection_yunet/face_detection_yunet_2023mar.onnx")
 DETECT_W = 640  # detection runs on a downscaled frame
+AUTO_MIN_FACE_COVERAGE = 0.5  # mode=auto: share of sampled frames that must contain a face to use face tracking
 
 
 def reframe(job: Path, spec: dict, force: bool = False) -> Path:
@@ -32,9 +35,13 @@ def reframe(job: Path, spec: dict, force: bool = False) -> Path:
 
     if vi["width"] / vi["height"] <= 9 / 16 + 0.01:  # already vertical
         mode = "center"
-    if mode == "face":
+    if mode in ("face", "auto"):
         track = analyse_faces(src, vi, rc)
-        if track is None:
+        if track is not None and mode == "auto" and track["coverage"] < AUTO_MIN_FACE_COVERAGE:
+            warn(f"[{spec['id']}] faces in only {track['coverage']:.0%} of the clip → {rc['no_face_fallback']}")
+            track = None
+            mode = rc["no_face_fallback"]
+        elif track is None:
             warn(f"[{spec['id']}] no faces found → {rc['no_face_fallback']}")
             mode = rc["no_face_fallback"]
         else:
@@ -190,6 +197,7 @@ def analyse_faces(src: Path, vi: dict, rc: dict) -> dict | None:
                  round(float(np.percentile([f["bot"] for f in mains], 80)), 3)]
     return {
         "centers": centers,
+        "coverage": sum(1 for s in samples if s["faces"]) / len(samples),
         "shots": len(bounds) - 1,
         "debug": {"face_band": face_band, "samples": [{"f": s["f"], "cut": s["cut"], "switch": i in snaps, "faces": len(s["faces"]),
                                "act": [round(f["act"], 2) for f in s["faces"]],
