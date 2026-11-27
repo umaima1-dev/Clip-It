@@ -1,4 +1,4 @@
-"""Local dashboard: paste a YouTube link → reels.
+"""Local dashboard (Clip It): paste a video link → reels.
 
   download + transcribe   local (yt-dlp + Whisper)            0 Claude tokens
   choose clips            ONE headless `claude -p` call        a few thousand tokens (shown in the UI)
@@ -33,6 +33,7 @@ STATE_DIR = ROOT / ".dashboard"
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 STEPS = ["download", "transcribe", "pick", "validate", "render"]
 MODELS = {"sonnet", "opus", "haiku"}
+CAPTION_STYLES = {"hormozi", "boxed", "karaoke", "minimal"}
 
 RUNS: dict[str, dict] = {}
 LOCK = threading.Lock()
@@ -46,6 +47,8 @@ SYSTEM = "You are a short-form video editor. Reply with one JSON object only: no
 RULES = """Pick the {n} best vertical-reel clips (fewer if the video lacks strong ones; never pad) from the transcript below.
 Transcript lines are "<start_seconds> <text>"; a line ends where the next starts.
 
+First work out what kind of video this is (podcast, vlog/journal, tutorial, talk, interview...) and adapt: journal/personal
+videos favour honest, emotional or reflective moments; tutorials a single tip with a clear result; talks the quotable insight.
 Clip rules: 12-75 s (30-60 ideal), one continuous range, starts exactly on a hook sentence (bold claim, surprising number,
 question, story with tension), stands alone with no missing context, ends right after the payoff. Skip sponsor reads,
 intros/outros, "subscribe" asks, inside jokes. Clips must not overlap. Order best-first, keep only score>=7.
@@ -227,6 +230,8 @@ def step_render(run: dict, job: Path) -> None:
     args = ["produce", job.name]
     if run.get("motion") is False:
         args += ["--engine", "ffmpeg"]
+    if run.get("captions") in CAPTION_STYLES:
+        args += ["--preset", run["captions"]]
     if run_cmd(run, args, on_line) != 0:
         raise RuntimeError("render failed (see log)")
 
@@ -296,7 +301,7 @@ def job_clips(job_name: str) -> list[dict]:
 
 def public(run: dict, full: bool = False) -> dict:
     keys = ("id", "url", "count", "model", "status", "step", "progress", "title", "job", "error", "tokens",
-            "created", "finished", "motion", "instructions")
+            "created", "finished", "motion", "instructions", "captions")
     d = {k: run.get(k) for k in keys}
     if run.get("job"):
         d["clips"] = job_clips(run["job"])
@@ -414,6 +419,7 @@ class Handler(BaseHTTPRequestHandler):
             model = body.get("model") if body.get("model") in MODELS else "sonnet"
             run = {"id": uuid.uuid4().hex[:10], "url": url, "count": count, "model": model,
                    "instructions": str(body.get("instructions", ""))[:500].strip(),
+                   "captions": body.get("captions") if body.get("captions") in CAPTION_STYLES else "",
                    "motion": bool(body.get("motion", True)), "status": "queued", "step": "download",
                    "progress": 0.0, "title": url, "job": None, "error": None, "log": [], "created": time.time(),
                    "tokens": {"input": 0, "output": 0, "cost": 0.0, "calls": 0}}

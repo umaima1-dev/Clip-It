@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reel Studio</title>
+<title>Clip It</title>
 <style>
   :root{
     --bg:#0b0b10; --panel:#14141c; --panel2:#1b1b26; --line:#272736; --text:#f2f2f7; --mute:#8b8ba3;
@@ -77,14 +77,14 @@
 </head>
 <body>
 <header>
-  <div class="logo">🎬</div><h1>Reel Studio</h1>
+  <div class="logo">🎬</div><h1>Clip It</h1>
   <small id="claudeStatus"></small>
 </header>
 <main>
   <aside>
     <form class="card" id="form">
       <h2>New project</h2>
-      <label for="url">YouTube link</label>
+      <label for="url">Video link <span style="font-weight:400">(YouTube or any video page)</span></label>
       <input id="url" type="url" required placeholder="https://youtu.be/…" autocomplete="off">
       <div class="row">
         <div>
@@ -100,8 +100,16 @@
           </select>
         </div>
       </div>
+      <label for="cap">Caption style</label>
+      <select id="cap">
+        <option value="">Auto (Claude picks per reel)</option>
+        <option value="hormozi">Hormozi: big bold words</option>
+        <option value="boxed">Boxed: TikTok word boxes</option>
+        <option value="karaoke">Karaoke: line fills as spoken</option>
+        <option value="minimal">Minimal: clean subtitles</option>
+      </select>
       <label for="instr">Extra instructions <span style="font-weight:400">(optional)</span></label>
-      <textarea id="instr" maxlength="500" placeholder="e.g. focus on money advice, funny moments only…"></textarea>
+      <textarea id="instr" maxlength="500" placeholder="e.g. only moments about pricing, under 30 s each"></textarea>
       <label class="toggle"><input type="checkbox" id="motion" checked> Motion graphics &amp; effects (slower render)</label>
       <button class="go" id="go" type="submit">Make reels →</button>
       <div class="err" id="err"></div>
@@ -114,7 +122,7 @@
   </aside>
 
   <section class="card" id="detail">
-    <div class="empty">Paste a YouTube link on the left to start.<br>Finished reels will appear here as they render.</div>
+    <div class="empty">Paste a video link on the left to start.<br>Finished reels will appear here as they render.</div>
   </section>
 </main>
 
@@ -132,7 +140,7 @@ $('form').onsubmit = async (e) => {
   try {
     const r = await fetch('/api/jobs', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
       url: $('url').value.trim(), count: +$('count').value, model: $('model').value,
-      instructions: $('instr').value, motion: $('motion').checked})});
+      instructions: $('instr').value, captions: $('cap').value, motion: $('motion').checked})});
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'failed');
     selected = d.id; lastKey = ''; $('url').value = ''; await refresh();

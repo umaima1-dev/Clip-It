@@ -101,7 +101,7 @@ Or just talk to it: *"re-render clip 2 with boxed captions"*, *"make all reels f
 ```bash
 ./reels dashboard          # Windows: dashboard.cmd
 ```
-Opens **http://127.0.0.1:8765** in your browser. Paste a YouTube link, pick how many reels you want, press **Make reels**.
+Opens **http://127.0.0.1:8765** in your browser. Paste a video link (YouTube or another video page), pick how many reels you want, optionally choose a caption style and add extra instructions (e.g. "only moments about pricing, under 30 seconds each"), then press **Make reels**.
 
 1. Download and transcription run locally: **no Claude tokens**.
 2. Claude Code is called **once** (headless `claude -p`, thinking off) to choose the clips and plan the motion graphics. The token count and cost are shown live in the page.
